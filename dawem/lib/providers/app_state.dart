@@ -465,6 +465,49 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// Instant Sign In with Email only (auto-creates account & derives display name if new).
+  Future<bool> quickEmailLogin(String email) async {
+    _setLoading(true);
+    try {
+      final cleanEmail = email.trim();
+      final result = await _apiService.demoQuickEmailLogin(email: cleanEmail);
+      final userId = result['user_id'] as String? ?? '';
+      final userName = result['name'] as String? ?? cleanEmail.split('@').first.capitalize();
+      final storedEmail = result['email'] as String? ?? cleanEmail;
+      final avatarBase64 = result['avatar_base64'] as String?;
+      final rawState = result['state'];
+      final savedState = rawState is Map ? Map<String, dynamic>.from(rawState) : <String, dynamic>{};
+
+      _user = UserModel(
+        userId: userId,
+        name: userName,
+        email: storedEmail,
+        avatarBase64: avatarBase64,
+      );
+      _isLoggedIn = true;
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _sessionKey,
+        jsonEncode({
+          'userId': userId,
+          'name': userName,
+          'email': storedEmail,
+          if (avatarBase64 != null) 'avatarBase64': avatarBase64,
+        }),
+      );
+
+      _apiService.switchDemoUser(userId, savedState: savedState);
+      _notifications = [];
+      _pendingWelcomeNotification = false;
+      await _syncFromApi();
+      await _saveUserDemoState();
+      return true;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
   /// Sign Up / Register (حفظ الحساب الجديد في قاعدة البيانات)
   Future<bool> register(
     String name,

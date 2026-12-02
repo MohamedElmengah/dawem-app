@@ -58,6 +58,43 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _handleQuickEmailLogin() async {
+    final email = _emailController.text.trim();
+    final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
+    if (email.isEmpty || !emailRegex.hasMatch(email)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Enter your email above first, then tap Quick Sign In with Email.'),
+          backgroundColor: AppColors.info,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    final appState = Provider.of<AppState>(context, listen: false);
+    try {
+      final success = await appState.quickEmailLogin(email);
+      if (mounted && success) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const MainShell()),
+          (route) => false,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Quick sign-in failed: ${e.toString()}'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final appState = Provider.of<AppState>(context);
@@ -247,7 +284,30 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                 ),
 
-                const SizedBox(height: 36),
+                const SizedBox(height: 14),
+
+                // Quick Sign In with Email (no password or profile setup required)
+                OutlinedButton.icon(
+                  onPressed: _isLoading ? null : _handleQuickEmailLogin,
+                  icon: const Icon(Icons.mail_outline, color: AppColors.primary),
+                  label: const Text(
+                    "Quick Sign In with Email (No Password)",
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(50),
+                    side: const BorderSide(color: AppColors.primary, width: 1.5),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 28),
 
                 // Footer Link (Sign Up)
                 Row(

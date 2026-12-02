@@ -66,6 +66,10 @@ class LoginPayload(BaseModel):
     password: str = Field(..., min_length=1, max_length=256)
 
 
+class QuickEmailPayload(BaseModel):
+    email: str = Field(..., min_length=3, max_length=254)
+
+
 class StatePayload(BaseModel):
     state: dict[str, Any] = Field(default_factory=dict)
 
@@ -191,6 +195,38 @@ class LocalStore:
             "state": state,
         }
 
+    def quick_email_login(self, *, email: str) -> dict[str, Any]:
+        normalized = email.strip().lower()
+        if "@" not in normalized or "." not in normalized.split("@", 1)[-1]:
+            raise ValueError("Please enter a valid email address")
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT user_id, name, email, avatar_base64 FROM users WHERE email = ?",
+                (normalized,),
+            ).fetchone()
+            if row is not None:
+                state_row = self._conn.execute(
+                    "SELECT state_json FROM user_state WHERE user_id = ?",
+                    (row["user_id"],),
+                ).fetchone()
+                state = json.loads(state_row["state_json"]) if state_row else {}
+                return {
+                    "user_id": row["user_id"],
+                    "name": row["name"],
+                    "email": row["email"],
+                    "avatar_base64": row["avatar_base64"],
+                    "state": state,
+                }
+        local_part = normalized.split("@", 1)[0]
+        parts = [p for p in local_part.replace(".", " ").replace("_", " ").replace("-", " ").split() if p]
+        derived_name = " ".join(p.capitalize() for p in parts) or "Dawem Learner"
+        return self.register(
+            name=derived_name,
+            email=normalized,
+            password=secrets.token_urlsafe(24),
+            avatar_base64=None,
+        )
+
     def get_state(self, user_id: str) -> dict[str, Any]:
         with self._lock:
             user = self._conn.execute(
@@ -271,6 +307,14 @@ async def local_login(request: Request, body: LoginPayload):
             status_code=401,
             content={"code": "invalid_password", "detail": "Incorrect password."},
         )
+
+
+@local_router.post("/auth/email-quick")
+async def local_quick_email(request: Request, body: QuickEmailPayload):
+    try:
+        return _store(request).quick_email_login(email=body.email)
+    except ValueError as exc:
+        return JSONResponse(status_code=400, content={"code": "invalid_request", "detail": str(exc)})
 
 
 @local_router.get("/users/{user_id}/state")

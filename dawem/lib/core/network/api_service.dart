@@ -277,6 +277,16 @@ class ApiService {
     return _map(json);
   }
 
+  Future<Map<String, dynamic>> demoQuickEmailLogin({required String email}) async {
+    final json = await _json(
+      'POST',
+      _aiUri('/local/auth/email-quick'),
+      body: {'email': email},
+      toAi: true,
+    );
+    return _map(json);
+  }
+
   Future<Map<String, dynamic>> fetchDemoSessionData(String userId) async =>
       _map(await _json('GET', _aiUri('/local/users/${_seg(userId)}/state'), toAi: true));
 
