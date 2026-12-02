@@ -95,24 +95,17 @@ jobs:
           name: dawem-android-apk
           path: dawem/build/app/outputs/flutter-apk/dawem-android.apk
 
-      - name: Update 'latest' tag to current commit
-        if: github.ref == 'refs/heads/main'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git tag -f latest "${{ github.sha }}"
-          git push -f origin latest
-
       - name: Publish Public GitHub Release
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: latest
-          name: Dawem Android App (Latest)
+          tag_name: v1.0.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: Dawem Android App v1.0.${{ github.run_number }}
           body: |
             Download **`dawem-android.apk`** below and install it on your Android phone.
             - Connected live to `https://dawem-app.vercel.app`
-            - Build: `#${{ github.run_number }}` · Commit: `${{ github.sha }}`
+            - Build: `v1.0.${{ github.run_number }}` · Commit: `${{ github.sha }}`
           files: dawem/build/app/outputs/flutter-apk/dawem-android.apk
           overwrite_files: true
           make_latest: true
