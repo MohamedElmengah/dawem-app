@@ -468,6 +468,16 @@ class McqModel {
         explanation: json['explanation'] as String?,
         sources: parseSources(json['sourceRefs'] ?? json['sources']),
       );
+
+  Map<String, dynamic> toJson() => {
+        'questionId': questionId,
+        'question': question,
+        'options': options,
+        'difficulty': difficulty,
+        if (correctOptionIndex != null) 'correctOptionIndex': correctOptionIndex,
+        if (explanation != null) 'explanation': explanation,
+        'sources': sources.map((s) => s.toJson()).toList(),
+      };
 }
 
 class RecallQuestionModel {
@@ -489,6 +499,13 @@ class RecallQuestionModel {
         modelAnswer: json['modelAnswer'] as String?,
         sources: parseSources(json['sourceRefs'] ?? json['sources']),
       );
+
+  Map<String, dynamic> toJson() => {
+        'questionId': questionId,
+        'question': question,
+        if (modelAnswer != null) 'modelAnswer': modelAnswer,
+        'sources': sources.map((s) => s.toJson()).toList(),
+      };
 }
 
 class QuizModel {
@@ -515,6 +532,13 @@ class QuizModel {
             .map((e) => RecallQuestionModel.fromJson(_asMap(e)))
             .toList(),
       );
+
+  Map<String, dynamic> toJson() => {
+        'quizId': quizId,
+        'title': title,
+        'mcqs': mcqs.map((m) => m.toJson()).toList(),
+        'recallQuestions': recallQuestions.map((r) => r.toJson()).toList(),
+      };
 }
 
 class McqResultModel {

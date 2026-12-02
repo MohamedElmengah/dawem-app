@@ -297,6 +297,67 @@ class AppState extends ChangeNotifier {
 
   static const _sessionKey = 'currentUser_v1';
   static String _localStateKey(String userId) => 'dawem_local_state_v1_$userId';
+  static String _offlineQuizzesKey(String userId) => 'dawem_offline_quizzes_v1_$userId';
+
+  Map<String, QuizModel> _offlineQuizzes = {};
+
+  Future<void> _loadOfflineQuizzes(String userId) async {
+    _offlineQuizzes = {};
+    if (userId.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_offlineQuizzesKey(userId));
+      if (raw != null && raw.isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map) {
+          decoded.forEach((k, v) {
+            if (v is Map) {
+              _offlineQuizzes[k.toString()] = QuizModel.fromJson(Map<String, dynamic>.from(v));
+            }
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _saveOfflineQuizzes() async {
+    if (_user.userId.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final encoded = jsonEncode({
+        for (final e in _offlineQuizzes.entries) e.key: e.value.toJson(),
+      });
+      await prefs.setString(_offlineQuizzesKey(_user.userId), encoded);
+    } catch (_) {}
+  }
+
+  String _quizCacheKey(String goalId, String topic) => '${goalId}::${topic.trim().toLowerCase()}';
+
+  /// Silently pre-generates today's unlocked quiz for each active goal while online
+  /// so the learner can complete today's topic, quiz, and streak even if offline later.
+  Future<void> _prefetchTodaysQuizzes() async {
+    if (!_isLoggedIn || _goals.isEmpty) return;
+    final today = formatDate(DateTime.now());
+    for (final goal in List<GoalModel>.of(_goals)) {
+      if (!goal.includeQuizzes) continue;
+      final ordered = List<DailyTaskModel>.of(goal.tasks)..sort(compareDailyTasks);
+      DailyTaskModel? todayQuiz;
+      for (final t in ordered) {
+        if (t.kind == 'quiz' && !t.isCompleted && (t.date == null || t.date!.compareTo(today) <= 0)) {
+          todayQuiz = t;
+          break;
+        }
+      }
+      if (todayQuiz == null) continue;
+      final key = _quizCacheKey(goal.goalId, todayQuiz.title);
+      if (_offlineQuizzes.containsKey(key)) continue;
+      try {
+        await generateQuizForGoal(goal, topic: todayQuiz.title, numMcqs: 5, numRecall: 1);
+      } catch (_) {
+        // Offline or transient error: leave uncached without blocking UI.
+      }
+    }
+  }
 
   Future<void> _saveUserDemoState() async {
     if (!_apiService.config.isDemo || _user.userId.isEmpty) return;
@@ -366,7 +427,12 @@ class AppState extends ChangeNotifier {
       } catch (_) {}
     }
 
-    if (_isLoggedIn) await _syncFromApi();
+    if (_isLoggedIn) {
+      await _loadOfflineQuizzes(_user.userId);
+      await _syncFromApi();
+      // Pre-fetch today's quiz in the background so it stays available offline.
+      Future<void>(() => _prefetchTodaysQuizzes());
+    }
     _setLoading(false);
   }
 
@@ -457,8 +523,10 @@ class AppState extends ChangeNotifier {
       _apiService.switchDemoUser(userId, savedState: savedState);
       _notifications = [];
       _pendingWelcomeNotification = false;
+      await _loadOfflineQuizzes(userId);
       await _syncFromApi();
       await _saveUserDemoState();
+      Future<void>(() => _prefetchTodaysQuizzes());
       return true;
     } finally {
       _setLoading(false);
@@ -500,8 +568,10 @@ class AppState extends ChangeNotifier {
       _apiService.switchDemoUser(userId, savedState: savedState);
       _notifications = [];
       _pendingWelcomeNotification = false;
+      await _loadOfflineQuizzes(userId);
       await _syncFromApi();
       await _saveUserDemoState();
+      Future<void>(() => _prefetchTodaysQuizzes());
       return true;
     } finally {
       _setLoading(false);
@@ -567,8 +637,10 @@ class AppState extends ChangeNotifier {
       _pendingWelcomeNotification = true;
 
       _apiService.switchDemoUser(userId);
+      await _loadOfflineQuizzes(userId);
       await _syncFromApi();
       await _saveUserDemoState();
+      Future<void>(() => _prefetchTodaysQuizzes());
       return true;
     } finally {
       _setLoading(false);
@@ -801,6 +873,7 @@ class AppState extends ChangeNotifier {
       goal.learningFileIds = fileIds;
       goal.recomputeCompletedDays();
       await _saveUserDemoState();
+      Future<void>(() => _prefetchTodaysQuizzes());
     } finally {
       _setLoading(false);
     }
@@ -816,16 +889,24 @@ class AppState extends ChangeNotifier {
     int? numMcqs,
     int? numRecall,
   }) async {
+    final rawTopic = (topic != null && topic.trim().isNotEmpty) ? topic.trim() : goal.title;
+    final cacheKey = _quizCacheKey(goal.goalId, rawTopic);
+    final cached = _offlineQuizzes[cacheKey];
+    if (cached != null) return cached;
+
     final fileIds = List<String>.of(goal.learningFileIds);
     final effectiveTopic = (topic != null && topic.trim().isNotEmpty)
         ? (fileIds.isEmpty ? '${goal.title} - ${topic.trim()}' : topic.trim())
         : goal.title;
-    return _apiService.generateQuiz(
+    final quiz = await _apiService.generateQuiz(
       fileIds: fileIds,
       topic: effectiveTopic,
       numMcqs: numMcqs,
       numRecall: numRecall,
     );
+    _offlineQuizzes[cacheKey] = quiz;
+    await _saveOfflineQuizzes();
+    return quiz;
   }
 
   Future<QuizResultModel> submitQuiz(
