@@ -59,16 +59,48 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _handleQuickEmailLogin() async {
-    final email = _emailController.text.trim();
+    var email = _emailController.text.trim();
     final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
     if (email.isEmpty || !emailRegex.hasMatch(email)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Enter your email above first, then tap Quick Sign In with Email.'),
-          backgroundColor: AppColors.info,
+      final ctrl = TextEditingController(text: email);
+      final entered = await showDialog<String>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Continue with Email'),
+          content: TextField(
+            controller: ctrl,
+            keyboardType: TextInputType.emailAddress,
+            autofocus: true,
+            decoration: const InputDecoration(
+              hintText: 'name@gmail.com',
+              prefixIcon: Icon(Icons.email_outlined),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+              child: const Text('Continue'),
+            ),
+          ],
         ),
       );
-      return;
+      if (entered == null || entered.isEmpty || !emailRegex.hasMatch(entered)) {
+        if (entered != null && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Please enter a valid email address.'),
+              backgroundColor: AppColors.error,
+            ),
+          );
+        }
+        return;
+      }
+      email = entered;
+      _emailController.text = email;
     }
 
     setState(() => _isLoading = true);
@@ -291,9 +323,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   onPressed: _isLoading ? null : _handleQuickEmailLogin,
                   icon: const Icon(Icons.mail_outline, color: AppColors.primary),
                   label: const Text(
-                    "Quick Sign In with Email (No Password)",
+                    "Continue with Email",
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 15,
                       fontWeight: FontWeight.w600,
                       color: AppColors.primary,
                     ),

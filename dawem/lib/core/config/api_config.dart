@@ -20,7 +20,7 @@ class ApiConfig {
     this.devAuthToken = '',
     this.demoUserId = 'demo-user',
     this.timezone = 'UTC',
-    this.timeout = const Duration(seconds: 30),
+    this.timeout = const Duration(seconds: 60),
     this.aiTimeout = const Duration(seconds: 120),
   });
 
