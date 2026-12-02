@@ -44,7 +44,7 @@ class AiMappers {
         'duration_days': durationDays,
         'daily_minutes': dailyMinutes,
         'level': level,
-        'include_quizzes': includeQuizzes,
+        if (!includeQuizzes) 'include_quizzes': false,
         if (context != null && context.trim().isNotEmpty) 'context': context.trim(),
       };
 
