@@ -72,6 +72,7 @@ jobs:
         run: |
           AI_URL="${INPUT_URL:-${VAR_URL:-${SECRET_URL:-https://dawem-app.vercel.app}}}"
           flutter build apk --release \
+            --build-number="${{ github.run_number }}" \
             --dart-define=API_MODE=demo \
             --dart-define=AI_BASE_URL="$AI_URL" \
             --dart-define=TIMEZONE=Africa/Cairo
@@ -94,6 +95,14 @@ jobs:
           name: dawem-android-apk
           path: dawem/build/app/outputs/flutter-apk/dawem-android.apk
 
+      - name: Update 'latest' tag to current commit
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -f latest "${{ github.sha }}"
+          git push -f origin latest
+
       - name: Publish Public GitHub Release
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
@@ -102,6 +111,8 @@ jobs:
           name: Dawem Android App (Latest)
           body: |
             Download **`dawem-android.apk`** below and install it on your Android phone.
-            Connected live to `https://dawem-app.vercel.app`.
+            - Connected live to `https://dawem-app.vercel.app`
+            - Build: `#${{ github.run_number }}` · Commit: `${{ github.sha }}`
           files: dawem/build/app/outputs/flutter-apk/dawem-android.apk
+          overwrite_files: true
           make_latest: true
