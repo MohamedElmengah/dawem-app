@@ -88,7 +88,7 @@ def _build_openrouter_providers() -> list[AiProvider]:
 def _llm_kwargs_from_env() -> dict[str, int | float]:
     on_vercel = bool(os.environ.get("VERCEL"))
     default_retries = "1" if on_vercel else "3"
-    default_timeout = "15" if on_vercel else "60"
+    default_timeout = "12" if on_vercel else "60"
     return {
         "max_retries": int(os.environ.get("LLM_MAX_RETRIES", default_retries)),
         "max_repair_attempts": int(os.environ.get("LLM_MAX_REPAIR_ATTEMPTS", "2")),
@@ -124,11 +124,20 @@ def build_provider_from_env() -> AiProvider:
             f"Unknown ACTIVE_LLM_PROVIDER={active!r}; expected 'gemini', 'groq', 'openrouter', or 'auto'"
         )
 
-    providers = [
-        *_build_gemini_providers(),
-        *_build_groq_providers(),
-        *_build_openrouter_providers(),
-    ]
+    if os.environ.get("VERCEL"):
+        # On Vercel serverless (60s maxDuration), prefer Groq first for ~2s responses
+        # while keeping Gemini and OpenRouter as automatic fallbacks.
+        providers = [
+            *_build_groq_providers(),
+            *_build_gemini_providers(),
+            *_build_openrouter_providers(),
+        ]
+    else:
+        providers = [
+            *_build_gemini_providers(),
+            *_build_groq_providers(),
+            *_build_openrouter_providers(),
+        ]
     if not providers:
         raise ValueError(
             "Set GEMINI_API_KEY, GROQ_API_KEY, and/or OPENROUTER_API_KEY to start the service"
