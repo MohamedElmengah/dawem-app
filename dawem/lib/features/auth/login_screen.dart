@@ -58,75 +58,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  Future<void> _handleQuickEmailLogin() async {
-    var email = _emailController.text.trim();
-    final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
-    if (email.isEmpty || !emailRegex.hasMatch(email)) {
-      final ctrl = TextEditingController(text: email);
-      final entered = await showDialog<String>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Continue with Email'),
-          content: TextField(
-            controller: ctrl,
-            keyboardType: TextInputType.emailAddress,
-            autofocus: true,
-            decoration: const InputDecoration(
-              hintText: 'name@gmail.com',
-              prefixIcon: Icon(Icons.email_outlined),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-              child: const Text('Continue'),
-            ),
-          ],
-        ),
-      );
-      if (entered == null || entered.isEmpty || !emailRegex.hasMatch(entered)) {
-        if (entered != null && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Please enter a valid email address.'),
-              backgroundColor: AppColors.error,
-            ),
-          );
-        }
-        return;
-      }
-      email = entered;
-      _emailController.text = email;
-    }
-
-    setState(() => _isLoading = true);
-    final appState = Provider.of<AppState>(context, listen: false);
-    try {
-      final success = await appState.quickEmailLogin(email);
-      if (mounted && success) {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const MainShell()),
-          (route) => false,
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Quick sign-in failed: ${e.toString()}'),
-            backgroundColor: AppColors.error,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final appState = Provider.of<AppState>(context);
@@ -316,30 +247,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                 ),
 
-                const SizedBox(height: 14),
-
-                // Quick Sign In with Email (no password or profile setup required)
-                OutlinedButton.icon(
-                  onPressed: _isLoading ? null : _handleQuickEmailLogin,
-                  icon: const Icon(Icons.mail_outline, color: AppColors.primary),
-                  label: const Text(
-                    "Continue with Email",
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(50),
-                    side: const BorderSide(color: AppColors.primary, width: 1.5),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 28),
+                const SizedBox(height: 36),
 
                 // Footer Link (Sign Up)
                 Row(
