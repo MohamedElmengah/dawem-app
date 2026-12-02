@@ -86,10 +86,13 @@ def _build_openrouter_providers() -> list[AiProvider]:
 
 
 def _llm_kwargs_from_env() -> dict[str, int | float]:
+    on_vercel = bool(os.environ.get("VERCEL"))
+    default_retries = "1" if on_vercel else "3"
+    default_timeout = "15" if on_vercel else "60"
     return {
-        "max_retries": int(os.environ.get("LLM_MAX_RETRIES", "3")),
+        "max_retries": int(os.environ.get("LLM_MAX_RETRIES", default_retries)),
         "max_repair_attempts": int(os.environ.get("LLM_MAX_REPAIR_ATTEMPTS", "2")),
-        "request_timeout_s": float(os.environ.get("LLM_REQUEST_TIMEOUT_S", "60")),
+        "request_timeout_s": float(os.environ.get("LLM_REQUEST_TIMEOUT_S", default_timeout)),
     }
 
 
