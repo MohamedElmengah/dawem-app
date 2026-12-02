@@ -37,18 +37,53 @@ jobs:
         working-directory: dawem
         run: flutter test
 
+      - name: Prepare Release Signing Keystore
+        working-directory: dawem/android/app
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > release.keystore
+          else
+            keytool -genkeypair -v \
+              -keystore release.keystore \
+              -storetype PKCS12 \
+              -alias "${KEY_ALIAS:-dawem}" \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -storepass "${KEYSTORE_PASSWORD:-dawem2026}" \
+              -keypass "${KEY_PASSWORD:-dawem2026}" \
+              -dname "CN=Dawem App, OU=Engineering, O=Dawem, L=Cairo, ST=Cairo, C=EG"
+          fi
+
       - name: Build Android Release APK
         working-directory: dawem
         env:
           INPUT_URL: ${{ github.event.inputs.ai_base_url }}
           SECRET_URL: ${{ secrets.DAWEM_AI_BASE_URL }}
           VAR_URL: ${{ vars.DAWEM_AI_BASE_URL }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           AI_URL="${INPUT_URL:-${VAR_URL:-${SECRET_URL:-https://dawem-app.vercel.app}}}"
           flutter build apk --release \
             --dart-define=API_MODE=demo \
             --dart-define=AI_BASE_URL="$AI_URL" \
             --dart-define=TIMEZONE=Africa/Cairo
+
+      - name: Verify APK Signature
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --verbose dawem/build/app/outputs/flutter-apk/app-release.apk
+          else
+            jarsigner -verify -verbose -certs dawem/build/app/outputs/flutter-apk/app-release.apk | tail -n 10
+          fi
 
       - name: Rename APK for Release
         run: cp dawem/build/app/outputs/flutter-apk/app-release.apk dawem/build/app/outputs/flutter-apk/dawem-android.apk
