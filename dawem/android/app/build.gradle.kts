@@ -33,9 +33,9 @@ android {
             val ksFile = file("release.keystore")
             if (ksFile.exists()) {
                 storeFile = ksFile
-                storePassword = System.getenv("KEYSTORE_PASSWORD") ?: "dawem2026"
-                keyAlias = System.getenv("KEY_ALIAS") ?: "dawem"
-                keyPassword = System.getenv("KEY_PASSWORD") ?: "dawem2026"
+                storePassword = System.getenv("KEYSTORE_PASSWORD").takeIf { !it.isNullOrBlank() } ?: "dawem2026"
+                keyAlias = System.getenv("KEY_ALIAS").takeIf { !it.isNullOrBlank() } ?: "dawem"
+                keyPassword = System.getenv("KEY_PASSWORD").takeIf { !it.isNullOrBlank() } ?: "dawem2026"
                 enableV1Signing = true
                 enableV2Signing = true
                 enableV3Signing = true
