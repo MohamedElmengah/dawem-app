@@ -208,6 +208,9 @@ class GoalModel {
   /// Indexed learning files the plan is generated from.
   List<String> learningFileIds;
 
+  /// Whether daily quizzes are paired with study topics for this goal.
+  final bool includeQuizzes;
+
   GoalModel({
     required this.goalId,
     required this.title,
@@ -222,6 +225,7 @@ class GoalModel {
     List<DailyTaskModel>? tasks,
     this.planId,
     List<String>? learningFileIds,
+    this.includeQuizzes = true,
   })  : tasks = tasks ?? <DailyTaskModel>[],
         learningFileIds = learningFileIds ?? <String>[];
 
@@ -258,6 +262,7 @@ class GoalModel {
       attachedPdf: json['attachedPdf'],
       planId: json['planId'] as String?,
       learningFileIds: List<String>.from(json['fileIds'] ?? const []),
+      includeQuizzes: json['includeQuizzes'] as bool? ?? true,
       tasks: (json['tasks'] as List<dynamic>?)?.map((e) => DailyTaskModel.fromJson(_asMap(e))).toList(),
     );
     if (json['completedDays'] == null && goal.tasks.isNotEmpty) goal.recomputeCompletedDays();
@@ -277,6 +282,7 @@ class GoalModel {
         if (attachedPdf != null) 'attachedPdf': attachedPdf,
         if (planId != null) 'planId': planId,
         'fileIds': learningFileIds,
+        'includeQuizzes': includeQuizzes,
         'tasks': tasks.map((t) => t.toJson()).toList(),
       };
 }

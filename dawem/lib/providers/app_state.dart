@@ -352,14 +352,10 @@ class AppState extends ChangeNotifier {
                 _apiService.switchDemoUser(userId, savedState: savedState);
                 _isLoggedIn = true;
                 _user = UserModel(userId: userId, name: storedName, email: storedEmail, avatarBase64: avatar);
-              } on ApiException catch (e) {
-                if (e.statusCode == 404 && localSaved.isEmpty) {
-                  await prefs.remove(_sessionKey);
-                } else {
-                  _apiService.switchDemoUser(userId, savedState: localSaved);
-                  _isLoggedIn = true;
-                  _user = UserModel(userId: userId, name: storedName, email: storedEmail, avatarBase64: cachedAvatar);
-                }
+              } on ApiException {
+                _apiService.switchDemoUser(userId, savedState: localSaved);
+                _isLoggedIn = true;
+                _user = UserModel(userId: userId, name: storedName, email: storedEmail, avatarBase64: cachedAvatar);
               }
             } else {
               _isLoggedIn = true;
@@ -462,6 +458,7 @@ class AppState extends ChangeNotifier {
       _notifications = [];
       _pendingWelcomeNotification = false;
       await _syncFromApi();
+      await _saveUserDemoState();
       return true;
     } finally {
       _setLoading(false);
@@ -656,6 +653,7 @@ class AppState extends ChangeNotifier {
     required int dailyMinutes,
     String? learningFile,
     Uint8List? learningFileBytes,
+    bool includeQuizzes = true,
   }) async {
     _setLoading(true);
     try {
@@ -672,6 +670,7 @@ class AppState extends ChangeNotifier {
         durationDays: durationDays,
         dailyMinutes: dailyMinutes,
         learningFile: learningFile,
+        includeQuizzes: includeQuizzes,
       );
       if (fileId != null) newGoal.learningFileIds = [fileId];
       _goals.insert(0, newGoal);

@@ -360,6 +360,7 @@ class ApiService {
     String level = 'Beginner',
     String? description,
     String? learningFile,
+    bool includeQuizzes = true,
   }) async {
     final now = startDate ?? DateTime.now();
     final start = DateTime(now.year, now.month, now.day);
@@ -377,6 +378,7 @@ class ApiService {
         level: level,
         status: 'PLAN_PENDING',
         attachedPdf: learningFile,
+        includeQuizzes: includeQuizzes,
       );
       _demoGoals.insert(0, goal);
       return goal;
@@ -617,6 +619,7 @@ class ApiService {
           dailyMinutes: goal.dailyMinutes < 10 ? 10 : goal.dailyMinutes,
           level: goal.level.toLowerCase(),
           context: note,
+          includeQuizzes: goal.includeQuizzes,
         ),
         toAi: true,
         timeout: config.aiTimeout,

@@ -35,6 +35,7 @@ class AiMappers {
     required int dailyMinutes,
     required String level,
     String? context,
+    bool includeQuizzes = true,
   }) =>
       {
         'user_id': userId,
@@ -43,6 +44,7 @@ class AiMappers {
         'duration_days': durationDays,
         'daily_minutes': dailyMinutes,
         'level': level,
+        'include_quizzes': includeQuizzes,
         if (context != null && context.trim().isNotEmpty) 'context': context.trim(),
       };
 

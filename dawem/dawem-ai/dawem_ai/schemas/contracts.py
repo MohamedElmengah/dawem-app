@@ -173,6 +173,7 @@ class StudyPlanRequest(_Strict):
     # level values, so it is a free string (e.g. "beginner"); the backend owns the vocabulary.
     level: str = Field(min_length=1, max_length=50)
     context: str | None = Field(default=None, max_length=2000)
+    include_quizzes: bool = Field(default=True)
 
     @field_validator("level")
     @classmethod

@@ -22,6 +22,7 @@ class _CreateGoalScreenState extends State<CreateGoalScreen> {
   int _selectedDailyTime = 60; // minutes
   String? _uploadedFileName;
   Uint8List? _uploadedFileBytes;
+  bool _includeQuizzes = true;
   bool _isLoading = false;
 
   @override
@@ -89,6 +90,7 @@ class _CreateGoalScreenState extends State<CreateGoalScreen> {
         dailyMinutes: _selectedDailyTime,
         learningFile: _uploadedFileName,
         learningFileBytes: _uploadedFileBytes,
+        includeQuizzes: _includeQuizzes,
       );
 
       if (mounted) {
@@ -285,7 +287,37 @@ class _CreateGoalScreenState extends State<CreateGoalScreen> {
                   },
                 ),
 
-                const SizedBox(height: 28),
+                const SizedBox(height: 24),
+
+                // Optional Daily Quizzes Toggle
+                Container(
+                  decoration: BoxDecoration(
+                    color: cardColor,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: borderColor),
+                  ),
+                  child: SwitchListTile(
+                    value: _includeQuizzes,
+                    onChanged: (val) => setState(() => _includeQuizzes = val),
+                    activeColor: AppColors.primary,
+                    title: Text(
+                      isArabic ? "إضافة اختبارات يومية" : "Include Daily Quizzes",
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: textColor,
+                      ),
+                    ),
+                    subtitle: Text(
+                      isArabic
+                          ? "ربط كل درس باختبار يومي (إيقاف = دروس فقط بدون اختبارات)"
+                          : "Pair each daily topic with a quiz (off = topics only)",
+                      style: TextStyle(fontSize: 12, color: secondaryTextColor),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 24),
 
                 // Learning Material Upload Box
                 Text(
